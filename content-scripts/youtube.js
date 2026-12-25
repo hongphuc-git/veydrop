@@ -73,6 +73,40 @@ if (self === top) {
     const watch = url.pathname === '/watch';
     const root = doc.querySelector(watch ? 'ytd-watch-flexy:not([hidden]) ytd-playlist-panel-renderer:not([hidden])' : 'ytd-browse:not([hidden]) ytd-playlist-video-list-renderer');
     if (!root) throw Error('Mở rộng danh sách phát trên YouTube, đợi danh sách hiện rồi quét lại.');
+    const parseDur = str => {
+      const m = String(str || '').match(/(?:(\d+):)?(\d{1,2}):(\d{2})/);
+      return m ? (Number(m[1] || 0) * 3600) + (Number(m[2]) * 60) + Number(m[3]) : 0;
+    };
+    const scriptDurs = new Map();
+    for (const sc of doc.scripts || []) {
+      const txt = sc.textContent;
+      if (!txt || !txt.includes('var ytInitialData')) continue;
+      const m = txt.match(/var ytInitialData\s*=\s*(\{.+?\});/s);
+      if (!m) continue;
+      try {
+        const j = JSON.parse(m[1]);
+        for (const item of j.contents?.twoColumnWatchNextResults?.playlist?.playlist?.contents || []) {
+          const v = item.playlistPanelVideoRenderer;
+          if (v?.videoId) {
+            const sec = parseDur(v.lengthText?.simpleText);
+            if (sec > 0) scriptDurs.set(v.videoId, sec);
+          }
+        }
+        for (const tab of j.contents?.twoColumnBrowseResultsRenderer?.tabs || []) {
+          for (const secEl of tab.tabRenderer?.content?.sectionListRenderer?.contents || []) {
+            for (const is of secEl.itemSectionRenderer?.contents || []) {
+              for (const item of is.playlistVideoListRenderer?.contents || []) {
+                const v = item.playlistVideoRenderer;
+                if (v?.videoId) {
+                  const sec = Number(v.lengthSeconds) || parseDur(v.lengthText?.simpleText);
+                  if (sec > 0) scriptDurs.set(v.videoId, sec);
+                }
+              }
+            }
+          }
+        }
+      } catch {}
+    }
     const rows = root.querySelectorAll(watch ? 'ytd-playlist-panel-video-renderer' : 'ytd-playlist-video-renderer');
     const found = new Map();
     const positions = new Set();
@@ -89,11 +123,13 @@ if (self === top) {
       if (index > 0) positions.add(index);
       const el = row.querySelector('#video-title');
       const title = (el?.getAttribute('title') || el?.textContent || link.title || '').trim();
-      let seconds = 0;
-      const tEl = row.querySelector('badge-shape, .yt-badge-shape__text, .badge-shape-wiz__text, #time-status #text, ytd-thumbnail-overlay-time-status-renderer #text, ytd-thumbnail-overlay-time-status-renderer');
-      const rawTime = (tEl?.innerText || tEl?.textContent || '').trim();
-      const tm = rawTime.match(/(?:(\d+):)?(\d{1,2}):(\d{2})/);
-      if (tm) seconds = (Number(tm[1] || 0) * 3600) + (Number(tm[2]) * 60) + Number(tm[3]);
+      let seconds = scriptDurs.get(id) || 0;
+      if (!seconds) {
+        for (const tEl of row.querySelectorAll('badge-shape, .yt-badge-shape__text, .badge-shape-wiz__text, #time-status #text, ytd-thumbnail-overlay-time-status-renderer #text, ytd-thumbnail-overlay-time-status-renderer')) {
+          seconds = parseDur(tEl.innerText || tEl.textContent);
+          if (seconds > 0) break;
+        }
+      }
       if (title && !found.has(id)) found.set(id,{id,title,seconds});
     }
     if (!found.size) throw Error('Không thấy video thuộc playlist này. Hãy tải lại tab YouTube và mở danh sách phát.');
