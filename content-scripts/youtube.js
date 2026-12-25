@@ -90,8 +90,9 @@ if (self === top) {
       const el = row.querySelector('#video-title');
       const title = (el?.getAttribute('title') || el?.textContent || link.title || '').trim();
       let seconds = 0;
-      const tEl = row.querySelector('ytd-thumbnail-overlay-time-status-renderer, #time-status, .badge-shape-wiz__text, badge-shape');
-      const tm = (tEl?.textContent || '').trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/);
+      const tEl = row.querySelector('badge-shape, .yt-badge-shape__text, .badge-shape-wiz__text, #time-status #text, ytd-thumbnail-overlay-time-status-renderer #text, ytd-thumbnail-overlay-time-status-renderer');
+      const rawTime = (tEl?.innerText || tEl?.textContent || '').trim();
+      const tm = rawTime.match(/(?:(\d+):)?(\d{1,2}):(\d{2})/);
       if (tm) seconds = (Number(tm[1] || 0) * 3600) + (Number(tm[2]) * 60) + Number(tm[3]);
       if (title && !found.has(id)) found.set(id,{id,title,seconds});
     }

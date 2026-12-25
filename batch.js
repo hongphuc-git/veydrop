@@ -44,7 +44,7 @@ pick.onclick=async()=>{
         seen.add(key);
         const disk=onDisk.get(key);
         const isShort=disk && ((video.seconds>0 && disk.seconds<video.seconds-15) || disk.size===0 || disk.seconds===0);
-        if(disk && !isShort){ skipped++; li.textContent=`Đã có (${fmtSec(disk.seconds)}) · `+name; }
+        if(disk && !isShort){ skipped++; li.textContent=`Đã có (${fmtSec(disk.seconds)}${video.seconds ? ' / ' + fmtSec(video.seconds) : ''}) · `+name; }
         else if(isShort){
           shortFiles++;
           plan.push({id:video.id,name,li,replace:true,seconds:video.seconds});
