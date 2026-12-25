@@ -10,7 +10,13 @@ Independent Chrome extension fork based on [YouTube Downloader 2.9.3](https://gi
 
 Supply your own compatible and appropriately licensed FFmpeg core at `ffmpeg/ffmpeg-core.wasm` before testing. Keep that binary out of version control. The playlist view shows queue order, transfer progress and save status. Vietnamese episode titles use a generic series naming rule.
 
-1. Extract the archive or clone the repository. Use Chrome 125 or newer.
+1. Clone this repository. Use Chrome 125 or newer. If you have a trusted local copy of the upstream 2.9.3 Chrome build, run the following with Node.js from the repository root:
+
+   ```sh
+   node setup-ffmpeg.mjs "/path/to/upstream/ffmpeg/ffmpeg-core.wasm"
+   ```
+
+   The helper checks the SHA-256 of the reference build, refuses to overwrite existing files and needs no account. It does not download software or grant redistribution rights. A native FFmpeg executable is not a substitute. See [FFmpeg licensing](https://ffmpeg.org/legal.html).
 2. Let any current transfers finish. Disable other copies of the extension to avoid duplicate controls.
 3. Open `chrome://extensions`, enable Developer mode and choose **Load unpacked**. Select the directory containing `manifest.json`.
 4. Refresh your YouTube tab. Open the extension and select **Activity** for session diagnostics. Close with Escape or Close.
