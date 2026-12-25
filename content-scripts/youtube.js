@@ -122,8 +122,14 @@ if (self === top) {
       const ready=new Map();
       const ids=msg.items.map(item=>item.id);
       if(!ids.length || ids.some(id=>!scanned.has(id))) throw Error('Hãy quét lại playlist.');
-      for(let pos=0;pos<ids.length;pos+=10){
-        for(const video of await jO(ids.slice(pos,pos+10))) if(video.audioFormats?.length) ready.set(video.videoId,video);
+      for(const id of ids) if(!$v.get(id)?.audioFormats?.length){ $v.delete(id); ey.delete(id); }
+      for(let pos=0;pos<ids.length;pos+=4){
+        for(const video of await jO(ids.slice(pos,pos+4))) if(video.audioFormats?.length) ready.set(video.videoId,video);
+      }
+      const missed=ids.filter(id=>!ready.has(id));
+      for(const id of missed){ $v.delete(id); ey.delete(id); }
+      for(let pos=0;pos<missed.length;pos+=3){
+        for(const video of await jO(missed.slice(pos,pos+3))) if(video.audioFormats?.length) ready.set(video.videoId,video);
       }
       if(!ready.size) throw Error('Không có mục khả dụng cho âm thanh. Chưa bắt đầu tải.');
       if(new URL(location.href).searchParams.get('list')!==msg.playlist) throw Error('Tab đã đổi playlist.');

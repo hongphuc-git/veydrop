@@ -39,16 +39,30 @@ export async function saveBatch(token, blob, id) {
     const entry = await job(token);
     if (!entry || entry.id !== id || !blob.size) throw Error('Invalid folder job');
     const {dir,name} = entry;
-    if ((await existing(dir)).has(keyOf(name))) { await job(token,null); return; }
-    const handle = await dir.getFileHandle(name,{create:true});
-    if ((await handle.getFile()).size) throw Error('File already exists');
-    const stream = await handle.createWritable();
+    const perm = await dir.queryPermission({mode:'readwrite'}).catch(()=>'denied');
+    if (perm !== 'granted') {
+      await job(token,null);
+      return {fallback:true, filename:`Veydrop/${name}`};
+    }
     try {
-      await stream.write(blob);
-      if ((await handle.getFile()).size) throw Error('File changed during save');
-      await stream.close();
-    } catch (error) { await stream.abort().catch(()=>{}); throw error; }
-    if ((await handle.getFile()).size !== blob.size) throw Error('Incomplete write');
-    await job(token,null);
+      if ((await existing(dir)).has(keyOf(name))) { await job(token,null); return {fallback:false}; }
+      const handle = await dir.getFileHandle(name,{create:true});
+      if ((await handle.getFile()).size) throw Error('File already exists');
+      const stream = await handle.createWritable();
+      try {
+        await stream.write(blob);
+        if ((await handle.getFile()).size) throw Error('File changed during save');
+        await stream.close();
+      } catch (error) { await stream.abort().catch(()=>{}); throw error; }
+      if ((await handle.getFile()).size !== blob.size) throw Error('Incomplete write');
+      await job(token,null);
+      return {fallback:false};
+    } catch (error) {
+      if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') {
+        await job(token,null);
+        return {fallback:true, filename:`Veydrop/${name}`};
+      }
+      throw error;
+    }
   });
 }
