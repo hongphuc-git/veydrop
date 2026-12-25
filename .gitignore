@@ -1,0 +1,14 @@
+_metadata/
+*.map
+*.bak
+*.log
+.env*
+.DS_Store
+Thumbs.db
+node_modules/
+*.zip
+
+*.wasm
+ffmpeg/
+*.mp3
+*.crswap
