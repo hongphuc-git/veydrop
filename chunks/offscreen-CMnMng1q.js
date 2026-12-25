@@ -61,7 +61,7 @@ async function sixReport(id,stage,text,signature=''){
 }
 async function sixInput(id,b,expected){const v=sixTimeline(b);if(v&&!v.opus&&b[0]===31&&b[1]===67&&b[2]===182&&b[3]===117){await sixReport(id,'reject',`WebM thiếu tiêu đề · mốc đầu ${sixTime(v.first)}`,'header:'+v.first.toFixed(1));throw Error('WebM thiếu tiêu đề')}if(!v||!v.opus){await sixReport(id,'input','Không xác định được mốc Opus');return}
  const info=`Đầu vào ${sixTime(v.total)} · mốc ${sixTime(v.first)} → ${sixTime(v.end)} · ${v.gaps} khoảng trống (${sixTime(v.missing)})`;
- await sixReport(id,'input',info);if((expected>0&&expected-v.total>2)||v.missing>2){await sixReport(id,'reject',info,'input:'+v.total.toFixed(1));throw Error('Local Fix 6: thiếu âm thanh trước chuyển mã')}
+ await sixReport(id,'input',info);if((expected>0&&expected-v.total>2)||v.missing>2||v.first>2){await sixReport(id,'reject',info,'input:'+v.total.toFixed(1));throw Error('Local Fix 6: thiếu âm thanh trước chuyển mã')}
 }
 async function sixOutput(blob,ctx){try{const secs=await fix4Check(blob,ctx?.lengthSeconds);await sixReport(ctx?.videoId,'output','MP3 '+sixTime(secs))}catch(err){await sixReport(ctx?.videoId,'reject','Đầu ra MP3: '+err.message,'output:'+err.message);throw err}}
 

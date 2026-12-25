@@ -89,7 +89,11 @@ if (self === top) {
       if (index > 0) positions.add(index);
       const el = row.querySelector('#video-title');
       const title = (el?.getAttribute('title') || el?.textContent || link.title || '').trim();
-      if (title && !found.has(id)) found.set(id,{id,title});
+      let seconds = 0;
+      const tEl = row.querySelector('ytd-thumbnail-overlay-time-status-renderer, #time-status, .badge-shape-wiz__text, badge-shape');
+      const tm = (tEl?.textContent || '').trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/);
+      if (tm) seconds = (Number(tm[1] || 0) * 3600) + (Number(tm[2]) * 60) + Number(tm[3]);
+      if (title && !found.has(id)) found.set(id,{id,title,seconds});
     }
     if (!found.size) throw Error('Không thấy video thuộc playlist này. Hãy tải lại tab YouTube và mở danh sách phát.');
     // Parse the counter separately: textContent may concatenate 1/82 and row 1.
@@ -136,7 +140,7 @@ if (self === top) {
       const items=msg.items.filter(item=>ready.has(item.id)).map(({id,token})=>{
         const v=ready.get(id);
         if(!v || !/^[0-9a-f-]{36}$/.test(token)) throw Error('Hãy quét lại playlist.');
-        return {type:Y.Audio,videoId:id,videoItag:0,audioItag:tO(v.audioFormats).itag,audioTrackId:tO(v.audioFormats).audioTrack?.id,filenameOutput:`veydrop-${token}.mp3`,downloadExtras:false,downloadExtraCaptions:false,includeAutoDubbing:false,metadata:{title:v.title}};
+        return {type:Y.Audio,videoId:id,videoItag:0,audioItag:tO(v.audioFormats).itag,audioTrackId:tO(v.audioFormats).audioTrack?.id,filenameOutput:`veydrop-${token}.mp3`,downloadExtras:false,downloadExtraCaptions:false,includeAutoDubbing:false,metadata:{title:v.title,lengthSeconds:Number(v.playerResponse?.videoDetails?.lengthSeconds)||scanned.get(id)?.seconds||0}};
       });
       await p(f.RequestPlaylistDownload,{items,playlistTitle:document.title,isZipBundle:false,isSequential:true});
       scanned.clear();return {ok:true,queued:items.map(item=>item.videoId)};

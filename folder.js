@@ -34,24 +34,82 @@ export async function existing(dir) {
   for await (const name of dir.keys()) names.add(keyOf(name));
   return names;
 }
+export async function mp3Duration(file) {
+  if (!file?.size) return 0;
+  const head = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+  let pos = 0;
+  if (head.length === 10 && head[0] === 73 && head[1] === 68 && head[2] === 51) {
+    let n = 0;
+    for (let k = 6; k < 10; k++) {
+      if (head[k] > 127) return 0;
+      n = n * 128 + head[k];
+    }
+    pos = 10 + n + (head[3] === 4 && (head[5] & 16) ? 10 : 0);
+  }
+  if (pos >= file.size) return 0;
+  const buf = new Uint8Array(await file.slice(pos, pos + 16384).arrayBuffer());
+  for (let p = 0; p <= buf.length - 4; p++) {
+    const a = buf[p], b = buf[p + 1], c = buf[p + 2], d = buf[p + 3];
+    const v = (b >> 3) & 3;
+    if (a !== 255 || (b & 230) !== 226 || v === 1) continue;
+    const rate = [44100, 48000, 32000][(c >> 2) & 3] / (v === 3 ? 1 : v === 2 ? 2 : 4);
+    const kb = (v === 3
+      ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]
+      : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160])[c >> 4];
+    if (!rate || !kb) continue;
+    const spf = v === 3 ? 1152 : 576;
+    const side = v === 3 ? ((d >> 6) === 3 ? 17 : 32) : ((d >> 6) === 3 ? 9 : 17);
+    const xPos = p + 4 + side;
+    if (xPos + 12 <= buf.length) {
+      const tag = String.fromCharCode(buf[xPos], buf[xPos + 1], buf[xPos + 2], buf[xPos + 3]);
+      if ((tag === 'Xing' || tag === 'Info') && (buf[xPos + 7] & 1)) {
+        const frames = ((buf[xPos + 8] << 24) >>> 0) + (buf[xPos + 9] << 16) + (buf[xPos + 10] << 8) + buf[xPos + 11];
+        if (frames > 0) return frames * spf / rate;
+      }
+    }
+    return Math.max(0, file.size - (pos + p)) * 8 / (kb * 1000);
+  }
+  return 0;
+}
+export async function inspectExisting(dir) {
+  const map = new Map();
+  for await (const [name, handle] of dir.entries()) {
+    const key = keyOf(name);
+    if (handle.kind !== 'file') continue;
+    if (!/\.mp3$/i.test(name)) {
+      if (!map.has(key)) map.set(key, { name, size: 0, seconds: 0 });
+      continue;
+    }
+    try {
+      const file = await handle.getFile();
+      const seconds = await mp3Duration(file);
+      const prev = map.get(key);
+      if (!prev || seconds > prev.seconds) map.set(key, { name, size: file.size, seconds });
+    } catch {
+      if (!map.has(key)) map.set(key, { name, size: 0, seconds: 0 });
+    }
+  }
+  return map;
+}
 export async function saveBatch(token, blob, id) {
   return navigator.locks.request('veydrop-write',async () => {
     const entry = await job(token);
     if (!entry || entry.id !== id || !blob.size) throw Error('Invalid folder job');
-    const {dir,name} = entry;
+    const {dir,name,replace=false} = entry;
     const perm = await dir.queryPermission({mode:'readwrite'}).catch(()=>'denied');
     if (perm !== 'granted') {
       await job(token,null);
       return {fallback:true, filename:`Veydrop/${name}`};
     }
     try {
-      if ((await existing(dir)).has(keyOf(name))) { await job(token,null); return {fallback:false}; }
+      const hasSame = (await existing(dir)).has(keyOf(name));
+      if (hasSame && !replace) { await job(token,null); return {fallback:false}; }
       const handle = await dir.getFileHandle(name,{create:true});
-      if ((await handle.getFile()).size) throw Error('File already exists');
+      if (!replace && (await handle.getFile()).size) throw Error('File already exists');
       const stream = await handle.createWritable();
       try {
         await stream.write(blob);
-        if ((await handle.getFile()).size) throw Error('File changed during save');
+        if (!replace && (await handle.getFile()).size) throw Error('File changed during save');
         await stream.close();
       } catch (error) { await stream.abort().catch(()=>{}); throw error; }
       if ((await handle.getFile()).size !== blob.size) throw Error('Incomplete write');

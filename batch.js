@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 import {track} from './progress.js';
 let stopTracking;
-import {job,existing,filename,keyOf} from './folder.js';
+import {job,existing,inspectExisting,filename,keyOf} from './folder.js';
+function fmtSec(sec){const s=Math.max(0,Math.round(sec||0)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`:`${m}:${String(r).padStart(2,'0')}`;}
 const pick=document.querySelector('#pick'), start=document.querySelector('#start');
 const status=document.querySelector('output'), list=document.querySelector('ol');
 const params=new URLSearchParams(location.search), tab=Number(params.get('tab')), playlist=params.get('list');
@@ -33,16 +34,30 @@ pick.onclick=async()=>{
     if(!dir) dir=await showDirectoryPicker({mode:'readwrite',id:'mp3'});
     status.textContent=`${dir.name} · Đang đọc playlist và kiểm tra tên tệp…`;
     const {videos,total,title,verified}=await send('scan');
-    const seen=await existing(dir);
-    const onDisk=new Set(seen); let skipped=0,repeated=0;
+    const onDisk=await inspectExisting(dir);
+    const seen=new Set(); let skipped=0,repeated=0,shortFiles=0;
     for(const video of videos){
       const name=filename(video.title,video.id),key=keyOf(name);
       const li=document.createElement('li');
-      if(seen.has(key)){ if(onDisk.has(key)){skipped++;li.textContent='Đã có · '+name;}else{repeated++;li.textContent='Trùng tên trong playlist · '+name;} }
-      else { seen.add(key); plan.push({id:video.id,name,li}); li.textContent='Chưa kiểm tra âm thanh · '+name; }
+      if(seen.has(key)){ repeated++; li.textContent='Trùng tên trong playlist · '+name; }
+      else {
+        seen.add(key);
+        const disk=onDisk.get(key);
+        const isShort=disk && ((video.seconds>0 && disk.seconds<video.seconds-15) || disk.size===0 || disk.seconds===0);
+        if(disk && !isShort){ skipped++; li.textContent=`Đã có (${fmtSec(disk.seconds)}) · `+name; }
+        else if(isShort){
+          shortFiles++;
+          plan.push({id:video.id,name,li,replace:true,seconds:video.seconds});
+          li.textContent=`File cũ bị thiếu (${fmtSec(disk.seconds)} / ${fmtSec(video.seconds)}) · sẽ tải lại · `+name;
+          li.style.color='#ffbf80';
+        } else {
+          plan.push({id:video.id,name,li,replace:false,seconds:video.seconds});
+          li.textContent='Chưa kiểm tra âm thanh · '+name;
+        }
+      }
       list.append(li);
     }
-    status.textContent=`${title} → ${dir.name} · ${total} mục ${verified ? "" : "(chưa xác nhận đủ playlist)"} · ${skipped} đã có · ${repeated} trùng tên trong playlist · ${plan.length} cần tải · ${total-videos.length} mục lặp hoặc chưa đọc được.`;
+    status.textContent=`${title} → ${dir.name} · ${total} mục ${verified ? "" : "(chưa xác nhận đủ playlist)"} · ${skipped} đã có đủ · ${shortFiles} file cũ bị thiếu (sẽ tải lại) · ${repeated} trùng tên · ${plan.length} cần tải.`;
     start.disabled=!plan.length;
   } catch(e){status.textContent=e.message;} finally {pick.disabled=false;if(dir) pick.textContent="Quét lại";}
 };
@@ -50,11 +65,12 @@ start.onclick=async()=>{
   pick.disabled=start.disabled=true;
   try {
     if(await dir.requestPermission({mode:'readwrite'})!=='granted')throw Error('Cần quyền ghi thư mục.');
-    const seen=await existing(dir),items=[];
-    for(const {id,name} of plan){
-      if(seen.has(keyOf(name))) continue;
+    const onDiskNow=await inspectExisting(dir),items=[];
+    for(const {id,name,replace,seconds} of plan){
+      const disk=onDiskNow.get(keyOf(name));
+      if(disk && !replace && !(seconds>0 && disk.seconds<seconds-15)) continue;
       const token=crypto.randomUUID();
-      await job(token,{id,name,dir}); items.push({id,token});
+      await job(token,{id,name,dir,replace:Boolean(replace || disk)}); items.push({id,token});
     }
     status.textContent='Đang kiểm tra âm thanh các mục còn thiếu…';
     const {queued}=items.length ? await send('queue',items) : {queued:[]};
