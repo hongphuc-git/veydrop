@@ -3,6 +3,14 @@
 
 # Veydrop
 
+<p align="left">
+  <a href="https://github.com/hongphuc-git/veydrop/stargazers"><img src="https://img.shields.io/github/stars/hongphuc-git/veydrop?style=flat&color=6aa6f8" alt="GitHub Stars" /></a>
+  <img src="https://img.shields.io/badge/Chrome-125%2B-4285F4?style=flat&logo=googlechrome&logoColor=white" alt="Chrome 125+" />
+  <img src="https://img.shields.io/badge/License-MIT%20%2B%20Apache--2.0-0e75b6?style=flat" alt="License" />
+</p>
+
+> ⭐ If you find **Veydrop** useful, consider giving the repo a **Star** and following [@hongphuc-git](https://github.com/hongphuc-git)!
+
 Independent Chrome extension fork based on [YouTube Downloader 2.9.3](https://github.com/avi12/youtube-downloader). This repository contains a **compiled distribution**, not the upstream TypeScript project or a reproducible source build. It is not an official release from Avi or YouTube.
 
 > **Development snapshot, not a ready-to-install release.** The FFmpeg binary and an embedded API key are intentionally omitted. Conversion and some metadata requests may fail. No complete end-to-end test has been performed on this public snapshot.
@@ -57,3 +65,8 @@ See [LICENSE](LICENSE) and [NOTICE](NOTICE). Keep these notices with copies and 
 ## Playlist MP3 → folder (experimental)
 
 Reload the extension and refresh the YouTube playlist tab. In the popup, press **MP3**, choose a writable directory, inspect the scan and start the missing items. Keep both tabs open so direct folder writes stay authorized; if the batch tab is closed mid-queue, encoded MP3 files fall back to Chrome Downloads under `Veydrop/` instead of being discarded. Playlist metadata lookup falls back to the watch page when the player API omits `streamingData`, using smaller batches with one retry pass. Folder writes use a browser directory handle stored in extension IndexedDB per pending item. Successful saves remove that job; failed or interrupted jobs may leave handles until extension data is cleared. These files do not use Chrome download history. Name matching is not duration or integrity validation. Do not edit the destination during a transfer. A failed write may leave an empty file; inspect it before re-running. This fork modifies the YouTube content script, offscreen processor and popup for this feature.
+
+<!-- star-callout -->
+---
+
+⭐ **Support this project:** If you find this repository helpful for your study or research, please consider giving it a **Star** on GitHub and following [@hongphuc-git](https://github.com/hongphuc-git). Completely optional — the repository remains open for everyone to explore and learn from.
