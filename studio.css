@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 /* Studio edition — popup overrides, loaded after the bundled Svelte styles. */
 html, body { margin:0; width:400px; height:600px; overflow:hidden }
 html body {

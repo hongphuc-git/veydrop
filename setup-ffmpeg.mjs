@@ -1,4 +1,5 @@
-﻿// Local installation only: never download or redistribute the binary.
+﻿// SPDX-License-Identifier: MIT
+// Local installation only: never download or redistribute the binary.
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const source = process.argv[2];

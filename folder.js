@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Only extension pages hold directory handles. Never accept a path from the page.
 export function job(key, value) {
   return new Promise((resolve, reject) => {

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 <img src="icons/128.png" alt="" width="64">
 
 # Veydrop
@@ -36,10 +37,17 @@ Review `manifest.json` and `rules/` before installation. This extension requests
 
 Before redistributing binaries, verify the licensing and corresponding-source obligations of the separately supplied FFmpeg WebAssembly build and other dependencies. The upstream Apache license does not by itself establish the terms of every third-party binary.
 
+## Licensing by file
+
+- **MIT** — original Veydrop modules, documentation and replacement icons listed in [the file map](THIRD_PARTY_NOTICES.md). See [LICENSE-MIT](LICENSE-MIT).
+- **Apache-2.0** — inherited YouTube Downloader code, including modified upstream files. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+These licenses cover different files. The whole extension is **not** offered under MIT alone. Third-party components retain their own terms.
+
 ## Attribution
 
-YouTube Downloader  
-Copyright (c) 2021-2026 Avi (avi12) <avi6106@gmail.com>  
+YouTube Downloader
+Copyright (c) 2021-2026 Avi (avi12) <avi6106@gmail.com>
 https://github.com/avi12/youtube-downloader
 
 This product includes software developed by Avi (avi12).

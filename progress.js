@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import {job} from './folder.js';
 export function track(rows, directory) {
   const status=document.querySelector('output');

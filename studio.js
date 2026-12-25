@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Studio popup: keep session diagnostics out of the main scroll area.
 const header = document.querySelector('.popup-header-top');
 const dialog = document.querySelector('#activity');

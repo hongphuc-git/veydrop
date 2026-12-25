@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import {track} from './progress.js';
 let stopTracking;
 import {job,existing,filename,keyOf} from './folder.js';
